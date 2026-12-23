@@ -72,6 +72,23 @@ if [[ "$entry_count" != "1" ]]; then
   fail "expected still exactly 1 entry for '$unterminated_name' when PROJECTS.md's last line had no trailing newline, found $entry_count"
 fi
 
+# The template version is recorded when the template is committed, with the name JSON-escaped.
+mkdir -p "$tmp/kit/.claude/skills/create-project/scripts" "$tmp/kit/.claude/skills/create-project/assets/template"
+cp "$scaffold" "$tmp/kit/.claude/skills/create-project/scripts/"
+echo hi > "$tmp/kit/.claude/skills/create-project/assets/template/a.md"
+(cd "$tmp/kit" && git init -q && git add -A \
+  && git -c user.name=t -c user.email=t@t.com commit -qm init)
+quoted_name='A "quoted" \ name'
+bash "$tmp/kit/.claude/skills/create-project/scripts/scaffold.sh" "q" "$quoted_name" "$tmp/kit/q" >/dev/null 2>&1
+if ! python3 - "$tmp/kit/q/.claude/template-base.json" "$quoted_name" "$(git -C "$tmp/kit" rev-parse HEAD)" <<'PY'
+import json, sys
+record = json.load(open(sys.argv[1]))
+sys.exit(record != {"project_name": sys.argv[2], "template_commit": sys.argv[3]})
+PY
+then
+  fail "scaffold should record the project name and template commit in .claude/template-base.json"
+fi
+
 # Scaffolding into an existing, non-empty, unrelated directory without
 # --force must refuse (regression test for the scaffold-marker guard).
 mkdir -p "$tmp/unrelated" && echo x > "$tmp/unrelated/f.txt"

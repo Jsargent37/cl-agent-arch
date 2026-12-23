@@ -25,8 +25,8 @@ this repo.
   it.
 - **`.claude/skills/push-down-standardize/`** — propagates a change already
   applied to the shared template out to every sibling project, via a
-  three-way merge against a sync manifest so local customizations and
-  real template changes never clobber each other.
+  three-way merge so local customizations and real template changes never
+  clobber each other.
 
 ## Requirements
 

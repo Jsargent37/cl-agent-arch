@@ -18,7 +18,8 @@ Both required, not just recurrence:
 
 ## 1. Collect
 
-Read `Documents/projects/PROJECTS.md` to enumerate sibling projects, excluding `project-skill` from
+Enumerate sibling projects as the folders in `Documents/projects/` that have a
+`.claude/template-base.json`, excluding `project-skill` from
 this collection step (its registries describe building the distillation tooling itself, not
 candidate universal lessons — it still receives step 5's push-down like any other sibling).
 
@@ -119,8 +120,8 @@ violation it reports before considering the pass done.
 
 ## 6. Push down
 
-Invoke the `push-down-standardize` skill by name to fan the applied changes out to every sibling
-project, including `project-skill`'s own `.claude/skills/`/`docs/memory/`.
+Commit the template changes, then invoke the `push-down-standardize` skill by name to fan them out to
+every sibling project, including `project-skill` if it is tracked.
 
 Additionally, for each cross-project candidate that graduated in step 4: for every sibling project
 that *contributed* an entry to that candidate (from step 2's cross-project consolidation, not just
