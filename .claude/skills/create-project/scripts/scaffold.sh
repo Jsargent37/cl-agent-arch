@@ -130,6 +130,25 @@ while IFS= read -r -d '' rel; do
   echo "write $rel"
 done < <(list_template_files)
 
+# Record which template version these files came from, so push-down-standardize can update them.
+template_commit=""
+if [[ -z "$(git -C "$template_dir" status --porcelain -- . 2>/dev/null)" ]]; then
+  template_commit="$(git -C "$template_dir" log -1 --format=%H -- . 2>/dev/null || true)"
+fi
+base_file="$project_abs_path/.claude/template-base.json"
+if [[ -z "$template_commit" ]]; then
+  echo "note: no template version recorded (the template is uncommitted or not in git)." \
+    "Run push_down.py --init once it is."
+elif [[ -e "$base_file" && "$force" -ne 1 ]]; then
+  echo "skip  .claude/template-base.json"
+else
+  json_name="${project_name//\\/\\\\}"
+  json_name="${json_name//\"/\\\"}"
+  printf '{\n  "project_name": "%s",\n  "template_commit": "%s"\n}\n' \
+    "$json_name" "$template_commit" >"$base_file"
+  echo "write .claude/template-base.json"
+fi
+
 if [[ -d "$project_abs_path/.claude/skills" ]]; then
   for skill_path in "$project_abs_path"/.claude/skills/*/; do
     [[ -f "$skill_path/SKILL.md" ]] || continue

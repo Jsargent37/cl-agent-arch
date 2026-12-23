@@ -30,6 +30,19 @@ resolve_default_branch() {
   echo "$default_branch"
 }
 
+# worktree_holding <branch>
+# Echoes the path of the worktree that has <branch> checked out, or nothing.
+worktree_holding() {
+  git worktree list --porcelain | awk -v ref="branch refs/heads/$1" \
+    '/^worktree /{path=substr($0, 10)} $0==ref{print path; exit}'
+}
+
+# in_linked_worktree
+# Returns success (0) in a worktree made by `git worktree add`, not the main checkout.
+in_linked_worktree() {
+  [[ "$(git rev-parse --absolute-git-dir)" != "$(cd "$(git rev-parse --git-common-dir)" && pwd -P)" ]]
+}
+
 # has_uncommitted_changes
 # Returns success (0) if there are any staged, unstaged, or untracked changes.
 has_uncommitted_changes() {

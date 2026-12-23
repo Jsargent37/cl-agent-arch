@@ -54,7 +54,8 @@ step 5, so the branch name and episode filename always match). It reports one of
 branch is now checked out). Never run `git init` yourself to force this step to apply — an ungated
 project simply skips it. If (and only if) it reports `created-branch`, set the episode's `branch:`
 frontmatter field to `{date}-{slug}` — this is what lets `closeout` later verify it's merging the
-right branch.
+right branch. Exception: if it reports `already-on-task-branch` in a git worktree made for this task
+(common for subagents), set `branch:` to that current branch name so `closeout` can merge it.
 
 ## 7. Work
 As you work, keep these episode sections current: `## Log` (key decisions), `## Files touched`
