@@ -65,10 +65,16 @@ deleted). It reports one of: `not-a-git-repo` or `already-on-default-branch` (bo
 — nothing else to do), `no-recorded-branch-skip-merge` (the episode has no `branch:` value — nothing
 to merge), `current-branch-mismatch-skip-merge` (the checked-out branch isn't the one the episode
 recorded — refuses rather than merging/deleting the wrong branch), `detached-head-skip-merge`
-(HEAD is detached — refuses rather than attempting a nonsensical merge), `merged-and-deleted`
+(HEAD is detached — refuses rather than attempting a nonsensical merge),
+`default-worktree-busy-skip-merge` (you are in a worktree and the checkout holding the default
+branch has unfinished changes — tell the user; never stash or commit them yourself), `merged-and-deleted`
 (the recorded task branch is merged into the default branch and removed), or `merged-and-kept`
 (merged but the branch was left in place, with `--no-delete`). Before merging it also warns (to
 stderr, non-fatal) if the episode file for this branch is missing, not yet `status: closed`, or
 still has unresolved `TODO:` markers — treat any of these as a sign steps 3/7 were skipped and go
-back to them. Step 2's approval gate already covers this merge+delete, so no further confirmation
+back to them. In a git worktree the
+merge happens in the checkout that has the default branch, and the worktree is left detached at the
+result; remove it only if you created it. If the script exits with an error because of conflicts,
+nothing was merged: merge the default branch into the task branch, resolve, re-test, and run it
+again. Step 2's approval gate already covers this merge+delete, so no further confirmation
 happens here. Never run `git init` yourself to force this step to apply.

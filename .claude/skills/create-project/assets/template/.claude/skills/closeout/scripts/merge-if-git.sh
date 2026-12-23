@@ -53,6 +53,11 @@ fi
 
 # Episodes are flat, so drop any branch prefix (codex/2026-01-01-x -> 2026-01-01-x).
 episode_file="docs/episodes/${current_branch##*/}.md"
+# A worktree's branch may not be named after its episode: find it by its branch: field.
+if [[ ! -f "$episode_file" ]]; then
+  by_field="$(grep -lxF "branch: $current_branch" docs/episodes/*.md 2>/dev/null | head -n 1 || true)"
+  episode_file="${by_field:-$episode_file}"
+fi
 if [[ ! -f "$episode_file" ]]; then
   echo "warning: episode file not found: $episode_file (closeout step 3 should create it before merging)" >&2
 else
@@ -66,13 +71,34 @@ else
   fi
 fi
 
+# Git allows a branch in only one worktree, so when another one has the default branch, merge there.
+merge_dir="$(worktree_holding "$default_branch")"
+if [[ -n "$merge_dir" ]]; then
+  if [[ -n "$(git -C "$merge_dir" status --porcelain --untracked-files=no)" ]] \
+    || git -C "$merge_dir" rev-parse -q --verify MERGE_HEAD >/dev/null; then
+    echo "default-worktree-busy-skip-merge: '$default_branch' is checked out in $merge_dir with unfinished changes, refusing to merge/delete"
+    exit 0
+  fi
+fi
+
 if has_uncommitted_changes; then
   git add -A
   git commit -m "chore: closeout - commit remaining changes on $current_branch"
   echo "committed-remaining-changes"
 fi
 
-if git show-ref --verify --quiet "refs/heads/$default_branch"; then
+if [[ -n "$merge_dir" ]]; then
+  if ! git -C "$merge_dir" merge --no-ff "$current_branch" -m "Merge branch '$current_branch'"; then
+    # Never leave someone else's checkout half-merged. MERGE_HEAD was absent above, so it is ours.
+    if git -C "$merge_dir" rev-parse -q --verify MERGE_HEAD >/dev/null; then
+      git -C "$merge_dir" merge --abort
+    fi
+    echo "error: could not merge '$current_branch' into '$default_branch' in $merge_dir; nothing was merged." >&2
+    echo "Merge '$default_branch' into '$current_branch' here, resolve and test, then run this again." >&2
+    exit 1
+  fi
+  branch_delete_flag="-d"
+elif git show-ref --verify --quiet "refs/heads/$default_branch"; then
   git checkout "$default_branch"
   git merge --no-ff "$current_branch" -m "Merge branch '$current_branch'"
   branch_delete_flag="-d"
@@ -85,6 +111,13 @@ fi
 if [[ "$no_delete" -eq 1 ]]; then
   echo "merged-and-kept: $current_branch -> $default_branch"
 else
+  # Git can't delete a checked-out branch, so step off it first.
+  [[ -z "$merge_dir" ]] || git checkout -q --detach "$default_branch"
   git branch "$branch_delete_flag" "$current_branch"
   echo "merged-and-deleted: $current_branch -> $default_branch"
+fi
+
+# Don't keep the default branch checked out in a linked worktree: that blocks the main checkout.
+if in_linked_worktree && [[ "$(git rev-parse --abbrev-ref HEAD)" == "$default_branch" ]]; then
+  git checkout -q --detach
 fi
