@@ -4,9 +4,9 @@
 
 # require_git_repo_or_exit <action-description>
 # Exits 0 with a "not-a-git-repo: skipping <action>" message if the current
-# directory isn't a git repo (checked via .git/).
+# directory isn't a git repo root. Uses -e, not -d: in a worktree .git is a file.
 require_git_repo_or_exit() {
-  if [[ ! -d ".git" ]]; then
+  if [[ ! -e ".git" ]]; then
     echo "not-a-git-repo: skipping $1"
     exit 0
   fi

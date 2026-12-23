@@ -39,6 +39,11 @@ out="$(cd "$repo" && source "$script_dir/git-common.sh" && resolve_default_branc
 assert_eq "main" "$out" "resolve_default_branch should default to 'main' with no main/master"
 (cd "$repo" && git branch -m main)
 
+# require_git_repo_or_exit: a worktree's .git is a file, and still counts as a repo.
+(cd "$repo" && git worktree add -q "$tmp/linked" -b linked)
+out="$(cd "$tmp/linked" && source "$script_dir/git-common.sh" && require_git_repo_or_exit "testing"; echo "REACHED")"
+assert_eq "REACHED" "$out" "require_git_repo_or_exit should not exit inside a git worktree"
+
 # has_uncommitted_changes: clean tree -> false (non-zero exit).
 if (cd "$repo" && source "$script_dir/git-common.sh" && has_uncommitted_changes); then
   echo "FAIL: has_uncommitted_changes should be false on a clean tree" >&2
