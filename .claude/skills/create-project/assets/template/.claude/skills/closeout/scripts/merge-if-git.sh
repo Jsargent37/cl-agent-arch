@@ -51,7 +51,8 @@ if [[ "$current_branch" != "$recorded_branch" ]]; then
   exit 0
 fi
 
-episode_file="docs/episodes/${current_branch}.md"
+# Episodes are flat, so drop any branch prefix (codex/2026-01-01-x -> 2026-01-01-x).
+episode_file="docs/episodes/${current_branch##*/}.md"
 if [[ ! -f "$episode_file" ]]; then
   echo "warning: episode file not found: $episode_file (closeout step 3 should create it before merging)" >&2
 else
