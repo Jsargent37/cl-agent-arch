@@ -89,6 +89,16 @@ then
   fail "scaffold should record the project name and template commit in .claude/template-base.json"
 fi
 
+# Clones and worktrees of a new project must keep the skill links, and check out scripts with
+# Unix line endings even where git converts them.
+git clone -q -c core.autocrlf=true "$tmp/paren-app" "$tmp/paren-clone" 2>/dev/null
+if [[ ! -f "$tmp/paren-clone/.agents/skills/new-task/SKILL.md" ]]; then
+  fail "a clone of a --git project should have working .agents/skills links"
+fi
+if grep -rlq $'\r' "$tmp/paren-clone/.claude/skills"; then
+  fail "a clone with core.autocrlf=true should keep Unix line endings"
+fi
+
 # Scaffolding into an existing, non-empty, unrelated directory without
 # --force must refuse (regression test for the scaffold-marker guard).
 mkdir -p "$tmp/unrelated" && echo x > "$tmp/unrelated/f.txt"

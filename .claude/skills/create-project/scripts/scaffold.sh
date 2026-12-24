@@ -149,34 +149,16 @@ else
   echo "write .claude/template-base.json"
 fi
 
-if [[ -d "$project_abs_path/.claude/skills" ]]; then
+link_script="$project_abs_path/.claude/skills/lib/link-skills.sh"
+if [[ "$force" -eq 1 ]]; then
+  # Replace real folder copies, but never delete through a link to the skill itself.
   for skill_path in "$project_abs_path"/.claude/skills/*/; do
-    [[ -f "$skill_path/SKILL.md" ]] || continue
-    name="$(basename "$skill_path")"
-    dest="$project_abs_path/.agents/skills/$name"
-    mkdir -p "$(dirname "$dest")"
-    if [[ -e "$dest" ]]; then
-      if [[ "$force" -ne 1 ]]; then
-        echo "skip  .agents/skills/$name"
-        continue
-      fi
-      rm -rf "$dest"
-    fi
-    if [[ "${OS:-}" == "Windows_NT" ]]; then
-      src_path="$project_abs_path/.claude/skills/$name"
-      if command -v cygpath >/dev/null 2>&1; then
-        dest_win="$(cygpath -w "$dest")"
-        src_win="$(cygpath -w "$src_path")"
-        cmd //c mklink //J "$dest_win" "$src_win" >/dev/null
-      else
-        cmd //c mklink //J "$dest" "$src_path" >/dev/null
-      fi
-      echo "junction .agents/skills/$name -> .claude/skills/$name"
-    else
-      ln -s "../../.claude/skills/$name" "$dest"
-      echo "link  .agents/skills/$name -> .claude/skills/$name"
-    fi
+    dest="$project_abs_path/.agents/skills/$(basename "$skill_path")"
+    [[ -f "$skill_path/SKILL.md" && -d "$dest" && ! "$dest" -ef "$skill_path" ]] && rm -rf "$dest"
   done
+fi
+if [[ -f "$link_script" ]]; then
+  ( cd "$project_abs_path" && bash "$link_script" )
 fi
 
 if [[ "$do_python" -eq 1 ]]; then
@@ -194,10 +176,11 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 *.swp
-.agents/
 .claude/skills/.drift-check-cache
 .claude/.scaffolded-by-create-project
 GITIGNORE
+    # Git would commit a Windows junction as a second copy of the skill, so ignore them there.
+    [[ "${OS:-}" == "Windows_NT" ]] && echo '.agents/' >>"$gitignore"
     echo "write .gitignore"
   fi
   if [[ ! -d "$project_abs_path/.git" ]]; then
