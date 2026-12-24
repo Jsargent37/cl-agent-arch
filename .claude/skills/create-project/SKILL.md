@@ -37,7 +37,9 @@ existing files, `--python`/`--git` per step 6's conditionals). It copies `assets
 and mirrors every `.claude/skills/<name>/` that has a `SKILL.md` as `.agents/skills/<name>` (a
 directory junction on Windows, a symlink on POSIX) so a Codex-style agent discovers the same
 skills without a second copy. Non-skill directories under `.claude/skills/` (e.g. `lib/`, shared
-helpers sourced by skill scripts) are intentionally excluded from this mirror.
+helpers sourced by skill scripts) are intentionally excluded from this mirror. The symlinks are
+committed with the project; Windows junctions are ignored by git, so rerun
+`.claude/skills/lib/link-skills.sh` after cloning a project there.
 
 `.claude/settings.local.json` sets `autoMemoryDirectory` to `<PROJECT_ABS_PATH>/docs/memory/claude`
 so the project's auto-memory stays local to the project instead of the global default. This must

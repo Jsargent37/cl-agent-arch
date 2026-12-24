@@ -26,3 +26,5 @@ Full rules: `reference/md-conventions.md` in the `create-project` skill folder (
 
 ## Working
 Use `new-task` to onboard and open an episode; `closeout` to finalize. Reviews: `code-review` (quick), `pr-review` (triaged report), `agent-code-review` (deep, fixes in a loop).
+
+On Windows, run `bash .claude/skills/lib/link-skills.sh` after cloning or adding a worktree, so Codex finds the skills in `.agents/skills/`.

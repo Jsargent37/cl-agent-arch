@@ -4,6 +4,7 @@
 # Allow only the toolkit + the files needed to support/document it.
 !/.claude/
 !/.gitignore
+!/.gitattributes
 !/README.md
 !/LICENSE
 
