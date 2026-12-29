@@ -57,6 +57,9 @@ and merge the branches only after the user approves.
 Projects made by `create-project` are tracked from the start. For one migrated by hand, run
 `push_down.py --init <commit> <folder>`, where `<commit>` is the toolkit commit its files came from.
 
+If the project's docs sit outside its code repository, write the code folder's name in
+`.claude/code-dir`. The lifecycle scripts then read episodes here and branch, review and merge there.
+
 ## Never pushed
 `README.md`, `docs/BACKLOG.md`, and `.claude/settings.local.json` belong to the project. Files the
 template doesn't have, such as episodes and project skills, are never touched.

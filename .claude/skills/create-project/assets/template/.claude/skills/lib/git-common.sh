@@ -2,6 +2,19 @@
 # Shared git helpers sourced by new-task/closeout/code-review's scripts.
 # Not meant to be executed directly.
 
+# enter_code_repo
+# Moves to the code repository and sets project_root and episodes_dir. Usually
+# that is the project root; .claude/code-dir names the subfolder when it isn't.
+enter_code_repo() {
+  local code_dir
+  refuse_subfolder
+  project_root="$PWD" episodes_dir="docs/episodes"
+  [[ -f ".claude/code-dir" ]] || return 0
+  code_dir="$(<.claude/code-dir)"
+  episodes_dir="$project_root/docs/episodes"
+  cd "$code_dir" || { echo "error: .claude/code-dir names '$code_dir', which doesn't exist" >&2; exit 1; }
+}
+
 # refuse_subfolder
 # Exits 1 in a subfolder of a git project. A project with its own docs/episodes
 # may sit untracked inside another repo, so that one is left alone.
@@ -13,10 +26,10 @@ refuse_subfolder() {
 }
 
 # require_git_repo_or_exit <action-description>
-# Exits 0 with a "not-a-git-repo: skipping <action>" message if the current
-# directory isn't a git repo root. Uses -e, not -d: in a worktree .git is a file.
+# Exits 0 with a "not-a-git-repo: skipping <action>" message if the project's
+# code isn't at a git repo root. Uses -e, not -d: in a worktree .git is a file.
 require_git_repo_or_exit() {
-  refuse_subfolder
+  enter_code_repo
   if [[ ! -e ".git" ]]; then
     echo "not-a-git-repo: skipping $1"
     exit 0
@@ -70,7 +83,7 @@ untracked_files() {
 # new-task writes the episode and its plan before it branches, so <branch>'s
 # episode and the plans it names are not listed.
 record_task_start() {
-  local list episode="docs/episodes/${1##*/}.md"
+  local list episode="$episodes_dir/${1##*/}.md"
   list="$(task_start_file "$1")"
   mkdir -p "$(dirname "$list")"
   [[ -f "$episode" ]] || episode=/dev/null

@@ -16,11 +16,12 @@ if [[ $# -ne 1 || -z "$1" ]]; then
   exit 2
 fi
 episode="$1"
-refuse_subfolder
 if [[ ! -f "$episode" ]]; then
   echo "proof-incomplete: episode file not found: $episode"
   exit 1
 fi
+enter_code_repo
+[[ "$episode" == /* || "$PWD" == "$project_root" ]] || episode="$project_root/$episode"
 
 episode_mode() {
   awk '

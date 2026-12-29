@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Smoke tests for merge-if-git.sh. Run directly: bash test-merge-if-git.sh
 set -uo pipefail
-export LIFECYCLE_CODE_DIR=.  # the fixtures are plain repos, even in projects whose code is in a subfolder
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 merge="$script_dir/merge-if-git.sh"
@@ -277,6 +276,23 @@ SECONDS=0
 (cd "$main" && bash "$branch_script" lots && echo n >n.txt && bash "$review" "feat: n") >/dev/null 2>&1
 expect "3000 untracked files stay quick (${SECONDS}s)" [ "$SECONDS" -lt 10 ]
 expect "and stay uncommitted" [ -z "$(git -C "$main" ls-tree lots -- lots)" ]
+
+# A workspace whose docs sit outside the code repository, in a subfolder.
+main="$tmp/workspace/app" wt="$tmp/workspace"
+mkdir -p "$main" "$wt/docs/episodes" "$wt/.claude" && echo app >"$wt/.claude/code-dir"
+(cd "$main" && git init -q -b main && git config user.email t@t.com && git config user.name t && git commit -q --allow-empty -m init)
+write_episode "$wt/docs/episodes/task.md" task
+out="$(cd "$wt" && bash "$branch_script" task 2>&1)"
+expect "branches the code repository of a workspace: $out" [ "$(git -C "$main" branch --show-current)" = task ]
+seq 150 >"$main/new.txt"
+run "$wt" task
+expect "refuses unproven work in a workspace: $out" refused "proof-incomplete-skip-merge"
+printf 'branch: task\n\n## Proof\n\n| Done when | Check | Before | After | Result |\n|---|---|---|---|---|\n| works | run | no | yes | pass |\n\nChecked by: subagent\n' >"$wt/docs/episodes/task.md"
+run "$wt" task
+expect "refuses unreviewed work in a workspace: $out" refused "unreviewed-changes-skip-merge"
+record_review "$wt"
+run "$wt" task
+expect "merges a workspace's code repository: $out" eval 'has "merged-and-deleted" && on_main new.txt'
 
 fixture docs-only
 (cd "$wt" && git rm -q new.txt && git commit -qm "drop code")

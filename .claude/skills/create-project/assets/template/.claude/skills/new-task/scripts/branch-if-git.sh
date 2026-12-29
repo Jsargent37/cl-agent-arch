@@ -13,7 +13,7 @@ branch_name="$1"
 
 require_git_repo_or_exit "branch creation"
 
-if [[ ! -d "docs" ]]; then
+if [[ ! -d "$project_root/docs" ]]; then
   echo "error: must be run from the repo root (docs/ must exist)" >&2
   exit 1
 fi
