@@ -44,10 +44,13 @@ In each updated project run:
 ```
 bash .claude/skills/lib/test-git-common.sh
 bash .claude/skills/closeout/scripts/test-merge-if-git.sh
+bash .claude/skills/closeout/scripts/test-check-episode.sh
+bash .claude/skills/code-review/scripts/test-code-review.sh
 uv run --project docs/tools python docs/tools/check_registries.py
 ```
 
-Report what changed in each project and any conflict you resolved. Fill in and close each episode
+Record the results in the episode's `## Proof` table and run `code-review`; `closeout` won't merge
+without both. Report what changed in each project and any conflict you resolved. Fill in and close each episode
 and merge the branches only after the user approves.
 
 ## Adding an existing project

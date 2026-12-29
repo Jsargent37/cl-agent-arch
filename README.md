@@ -18,7 +18,9 @@ this repo.
 - **`.claude/skills/create-project/`** — scaffolds a new top-level project
   repo with the shared `docs/`, `CLAUDE.md`, and memory-lifecycle
   structure (`new-task`, `code-review`, `closeout`, `distill`,
-  `drift-check`).
+  `drift-check`). A task records how it will be proven before it is built,
+  and merges itself once it is reviewed and proven. Tasks whose goal is
+  still open explore with you first.
 - **`.claude/skills/graduate-to-template/`** — promotes a skill, tool,
   agent, or guardrail that's proven itself across multiple of your
   projects up into the shared template, so every future project inherits

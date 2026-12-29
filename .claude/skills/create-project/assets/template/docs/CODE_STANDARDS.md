@@ -46,9 +46,12 @@ Scripts should be named appropriately and organized in appropriate files making 
 Names are clear and concise so the code reads itself and comments stay minimal.
 
 ## Comments
-- Use comments only when appropriate.
-- Inline comments are ≤ 2 lines. Only when a name cannot carry the meaning and the code can't read itself.
-    - Comments are not a resolution to bad naming. Try fixing naming before writing a comment.
+A comment is the last resort, after naming, types, and structure.
+- **Keep** a comment that says what the code can't: a quirk forced by an outside system, a link to the issue or spec behind a constraint, a license header. Inline comments are ≤ 2 lines.
+- **Delete** narration of what the code does, section banners, commented-out code, and labels that go stale (branch, task, or ticket names, dates, "for now").
+- **Fix the code** when a comment explains a surprise in our own code: rename, extract, or add a type, then drop the comment. If that refactor is outside the task, keep the comment and add the refactor to [BACKLOG.md](BACKLOG.md).
+- **Enforce it** when a comment gives an order ("do not remove", "keep in sync"): write a test, type, or lint rule that fails when it is broken.
+- Treat a lint or type suppression as a finding when its rule catches real bugs.
 - Docstrings only on public classes/functions; review them hard for accuracy and staleness.
 - When appropriate, add correct typehints to all input and output parameters
 
@@ -62,6 +65,8 @@ Errors should be handled gracefully and clearly logged with traceability back to
 
 ## Testing
 Every public function or API route must have at least one correspond unit or integration test mirroring the source folder structure.
+A test asserts what a caller can observe. It fails when that behavior breaks and still passes when only the internals change.
+Passing tests are not proof that a task is done: run the real thing and read the real result (the page, the row, the file), not a log line that says it worked.
 
 ## Documentation
 - Keep documentation current, especially when new run/entrypoint/shell-script/API surfaces are created.

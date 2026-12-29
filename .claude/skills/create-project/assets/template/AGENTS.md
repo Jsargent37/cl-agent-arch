@@ -19,6 +19,14 @@ Follow [docs/CODE_STANDARDS.md](docs/CODE_STANDARDS.md) for all code you write o
   [docs/memory/LESSONS.md](docs/memory/LESSONS.md).
 - Every task is recorded as an *episode* in `docs/episodes/`. Keep the active episode's `## Log`, `## Files touched`, and `## Promotion candidates` current as you work.
 
+## When to ask
+Carry a task through to a merged result without stopping for approval, then show the user what changed and the proof. Ask only when:
+- **The direction is open.** You can't yet say what "done" looks like without guessing. `new-task` handles this as `mode: explore`.
+- **The step can't be undone or leaves this machine.** Production deploys, permanently deleting data, spending money, messaging people, pushing or publishing, changing access or security settings.
+- **A check can't be settled.** Something you meant to prove stays inconclusive.
+
+For anything else, pick the sensible option, note it in the episode's `## Log`, and keep going.
+
 ## Python (whenever Python is used)
 - Use a local `uv` virtual environment (`.venv`) and maintain `pyproject.toml`.
 - Manage dependencies with `uv add`; run code with `uv run`.
