@@ -10,9 +10,13 @@ enter_code_repo() {
   refuse_subfolder
   project_root="$PWD" episodes_dir="docs/episodes"
   [[ -f ".claude/code-dir" ]] || return 0
-  code_dir="$(<.claude/code-dir)"
+  code_dir="$(sed 's/[[:space:]]*$//' .claude/code-dir)"
   episodes_dir="$project_root/docs/episodes"
-  cd "$code_dir" || { echo "error: .claude/code-dir names '$code_dir', which doesn't exist" >&2; exit 1; }
+  if [[ -z "$code_dir" || ! -e "$code_dir/.git" ]]; then
+    echo "error: .claude/code-dir names '$code_dir', which isn't a git repository" >&2
+    exit 1
+  fi
+  cd "$code_dir"
 }
 
 # refuse_subfolder

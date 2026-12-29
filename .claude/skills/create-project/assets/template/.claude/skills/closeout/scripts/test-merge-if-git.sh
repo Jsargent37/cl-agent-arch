@@ -290,6 +290,13 @@ expect "refuses unproven work in a workspace: $out" refused "proof-incomplete-sk
 printf 'branch: task\n\n## Proof\n\n| Done when | Check | Before | After | Result |\n|---|---|---|---|---|\n| works | run | no | yes | pass |\n\nChecked by: subagent\n' >"$wt/docs/episodes/task.md"
 run "$wt" task
 expect "refuses unreviewed work in a workspace: $out" refused "unreviewed-changes-skip-merge"
+mkdir -p "$wt/not-a-repo"
+for bad in "" missing not-a-repo .; do
+  echo "$bad" >"$wt/.claude/code-dir"
+  run "$wt" task
+  expect "a code-dir of '$bad' is an error: $out" [ "$code" -ne 0 ]
+done
+printf 'app \r\n' >"$wt/.claude/code-dir"
 record_review "$wt"
 run "$wt" task
 expect "merges a workspace's code repository: $out" eval 'has "merged-and-deleted" && on_main new.txt'
