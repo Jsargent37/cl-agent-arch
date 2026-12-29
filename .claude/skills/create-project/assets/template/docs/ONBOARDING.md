@@ -25,6 +25,6 @@ All docs use YAML frontmatter `tags:` and standard relative Markdown links so th
 Full rules: `reference/md-conventions.md` in the `create-project` skill folder (outside this project). In Obsidian: Settings → Files & Links → "Use [[Wikilinks]]" OFF, "New link format" = Relative path. Open the folder containing your projects as the vault.
 
 ## Working
-Use `new-task` to onboard and open an episode; `closeout` to finalize. Reviews: `code-review` (quick), `pr-review` (triaged report), `agent-code-review` (deep, fixes in a loop).
+Use `new-task` to onboard and open an episode; `closeout` to prove, merge, and report it. [AGENTS.md](../AGENTS.md) → "When to ask" says which steps need the user. Reviews: `code-review` (quick), `pr-review` (triaged report), `agent-code-review` (deep, fixes in a loop).
 
 On Windows, run `bash .claude/skills/lib/link-skills.sh` after cloning or adding a worktree, so Codex finds the skills in `.agents/skills/`.

@@ -31,7 +31,9 @@ A map of the project's structure. Keep this current (`closeout` will prompt you 
 
 ## .claude/skills/
 - `new-task/scripts/branch-if-git.sh` — per-episode branch creation
-- `code-review/scripts/code-review-commit.sh` — PASS-gated commit
+- `code-review/scripts/review-diff.sh` — everything the task changed, committed or not
+- `code-review/scripts/code-review-commit.sh` — PASS-gated commit; records what was reviewed
+- `closeout/scripts/check-episode.sh` — checks the episode's mode, `## Proof` table, and who checked it
 - `closeout/scripts/merge-if-git.sh` — episode-branch merge/cleanup
 - `distill/scripts/tally-signals.sh` — signal tally across episodes
 - `drift-check/scripts/inventory.sh` — structure drift inventory

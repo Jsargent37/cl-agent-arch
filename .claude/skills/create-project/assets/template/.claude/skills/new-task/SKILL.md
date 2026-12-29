@@ -1,13 +1,13 @@
 ---
 name: new-task
-description: Start a new task in this project. Confirms the goal/scope, reads the required onboarding docs, runs a registry relevance check to load only applicable knowledge-registry entries, creates a task branch when the project is a git repo, then opens a dated episode file capturing the task's goal and plan. Use at the start of any new task or work session in this project.
+description: Start a new task in this project. Confirms the goal/scope, reads the required onboarding docs, runs a registry relevance check to load only applicable knowledge-registry entries, opens a dated episode file capturing the task's goal, plan, and how it will be proven, then creates a task branch when the project is a git repo. Use at the start of any new task or work session in this project.
 ---
 
 # new-task
 
 ## 1. Brief interview
 Ask just enough to state the task's goal/scope in a sentence or two — not the full interview
-(that's step 4). This drives the registry relevance check in step 2.
+(that's step 4). If the request already says it, don't ask. This drives the registry relevance check in step 2.
 
 ## 2. Onboard (curated layer + relevant registry entries)
 Read, in order: `AGENTS.md`, `docs/CODE_STANDARDS.md`, `README.md`, `docs/INDEX.md`; skim
@@ -30,21 +30,39 @@ Then run the registry relevance check instead of reading all four registries in 
 
 ## 3. Recap
 Give the user a short "here's what I understand about this project and your task" recap to confirm
-onboarding worked — mention any matched registry entries from step 2.
+onboarding worked — mention any matched registry entries from step 2. Keep going; don't wait for a
+reply.
 
-## 4. Capture the task
-Interview fully for Goal/Scope and an initial Plan (expanding on step 1's brief version).
-- **Big task** (multi-step, multi-file, design open): run a structured design/brainstorming pass
-  before writing the plan, then produce a written implementation plan — link the resulting plan
-  file in the episode's `## Plan`.
+## 4. Choose the mode and plan
+Try to write the `## Proof` rows now: what will be true when this is done, and the check that shows
+it. Whether you can do that without guessing sets the episode's `mode:`.
+
+**You can → `build`.** Typical of a change to code that already exists.
+- Read the code the change touches first. Reproduce a bug before planning its fix.
+- Add a row for each behavior that must stay the same.
+- Settle small unknowns by reading or running something, not by asking.
+
+**You can't → `explore`.** Typical of a new project or feature, or a goal like "make it better".
+- Ask the questions that decide the direction, together in one round.
+- Where seeing beats describing, build two or three small, different throwaway versions and show them.
+- Agree the direction with the user and record it in `## Plan`. Then write the Proof rows, set
+  `mode: build`, and rebuild it properly: prototype code doesn't carry over by default.
+
+A task can be both: build the clear part now and explore the rest as its own task.
+
+Then size the plan:
+- **Big task** (several commands or modules, or over about 100 lines of code): produce a written implementation plan, split
+  into steps that each end in a check, and link it in the episode's `## Plan`. In a new codebase,
+  settle the core data shapes first.
 - **Small task:** write the Plan inline in the episode.
 
 ## 5. Open the episode
 - Determine today's date (`YYYY-MM-DD`) and a short kebab-case `<slug>`.
 - Copy `docs/episodes/_TEMPLATE.md` to `docs/episodes/{date}-{slug}.md` (if it exists, append `-2`,
   `-3`, …).
-- Fill the frontmatter (`date`, `session`, `status: active`, `branch: null`, `signals: []`) and the
-  `## Goal / Scope` and `## Plan` sections.
+- Fill the frontmatter (`date`, `session`, `status: active`, `mode`, `branch: null`, `signals: []`) and
+  the `## Goal / Scope`, `## Plan`, and `## Proof` sections. In `explore`, Proof stays pending until
+  the direction is agreed.
 
 ## 6. Branch (conditional)
 Run `.claude/skills/new-task/scripts/branch-if-git.sh {date}-{slug}` (the same `{date}-{slug}` from
@@ -58,7 +76,11 @@ right branch. Exception: if it reports `already-on-task-branch` in a git worktre
 (common for subagents), set `branch:` to that current branch name so `closeout` can merge it.
 
 ## 7. Work
+Make the smallest change that meets the goal. Run each Proof check on the real thing without the
+change and again with it, and record what you saw. A check for new behavior that already passes without the change proves
+nothing, so find a better one. If the work shows the goal was wrong or unclear, set `mode: explore` and go back to step 4.
+
 As you work, keep these episode sections current: `## Log` (key decisions), `## Files touched`
 (every file you create/edit), `## Promotion candidates` (terms/rules worth promoting), and
 `signals:` (one entry per reusable pattern, per the schema comment in `_TEMPLATE.md` — most tasks
-add none). Finish with the `closeout` skill.
+add none). When the work is done, run `closeout` without waiting to be asked.

@@ -59,7 +59,8 @@ if [[ ! -f "$episode_file" ]]; then
   episode_file="${by_field:-$episode_file}"
 fi
 if [[ ! -f "$episode_file" ]]; then
-  echo "warning: episode file not found: $episode_file (closeout step 3 should create it before merging)" >&2
+  echo "proof-incomplete-skip-merge: no episode file for '$current_branch' (looked for $episode_file)"
+  exit 0
 else
   # Episode status is only ever 'active' (template default) or 'closed' (set
   # by closeout step 3) -- see docs/episodes/_TEMPLATE.md.
@@ -69,6 +70,29 @@ else
   if grep -q 'TODO:' "$episode_file"; then
     echo "warning: $episode_file still has unresolved TODO: markers -- closeout step 7 should resolve them before merging" >&2
   fi
+fi
+
+if ! readiness="$(bash "$script_dir/check-episode.sh" "$episode_file")"; then
+  case "$readiness" in
+    still-exploring*) echo "still-exploring-skip-merge: ${readiness#*: }" ;;
+    *) printf 'proof-incomplete-skip-merge:\n%s\n' "$readiness" ;;
+  esac
+  exit 0
+fi
+
+# What merges must be the code the last passing review saw.
+reviewed_ref="refs/reviewed/$current_branch"
+base="$(task_base HEAD)"
+now="$(working_tree_id)"
+if ! git show-ref --verify --quiet "$reviewed_ref"; then
+  if ! code_diff "$base" "$now" --quiet; then
+    echo "unreviewed-changes-skip-merge: no passing code-review is recorded for '$current_branch'"
+    exit 0
+  fi
+elif [[ "$(code_fingerprint "$(task_base "$reviewed_ref")" "$reviewed_ref")" != "$(code_fingerprint "$base" "$now")" ]]; then
+  echo "unreviewed-changes-skip-merge: code changed since the last passing code-review:"
+  code_diff "$reviewed_ref" "$now" --name-only
+  exit 0
 fi
 
 # Git allows a branch in only one worktree, so when another one has the default branch, merge there.
@@ -114,6 +138,7 @@ else
   # Git can't delete a checked-out branch, so step off it first.
   [[ -z "$merge_dir" ]] || git checkout -q --detach "$default_branch"
   git branch "$branch_delete_flag" "$current_branch"
+  git update-ref -d "$reviewed_ref"
   echo "merged-and-deleted: $current_branch -> $default_branch"
 fi
 

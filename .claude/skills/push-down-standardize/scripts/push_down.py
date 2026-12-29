@@ -154,6 +154,11 @@ def episode(branch: str, today: str, commit: str, plan: Plan) -> str:
     text = {
         "## Goal / Scope": f"Bring this project up to toolkit commit `{commit[:7]}`. No application changes.\n",
         "## Plan": "Run the toolkit's `push-down-standardize` script, then the project's tooling checks.\n",
+        "## Proof": (
+            "| Done when | Check | Before | After | Result |\n|---|---|---|---|---|\n"
+            "| The updated tooling works in this project | The checks in `push-down-standardize` step 4 |  |  | pending |\n"
+            "\nChecked by: the toolkit's own test scripts\n"
+        ),
         "## Files touched": touched,
     }
     body = "\n".join(f"{line}\n{text.get(line, '')}" for line in headings if not line.startswith("# "))

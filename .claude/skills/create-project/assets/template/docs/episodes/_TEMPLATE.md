@@ -3,6 +3,7 @@ tags: [episode]
 date: YYYY-MM-DD
 session: <slug>
 status: active
+mode: build  # explore = direction not agreed yet; closeout won't merge until it is build
 branch: null  # set by new-task step 6 to the task branch name, if one was created
 related: []
 signals: []
@@ -21,6 +22,18 @@ signals: []
 
 ## Plan
 <!-- For big tasks, link the separate written implementation plan file here. -->
+
+## Proof
+<!-- Fill the first two columns before building, the rest as you run each check on the real thing.
+Before = what happens without this task's change. Rows for what must stay the same match in both.
+Result: pending, pass, fail, inconclusive: <why>, n/a: <why>, accepted: <what the user accepted>. -->
+
+| Done when | Check | Before | After | Result |
+|---|---|---|---|---|
+|  |  |  |  | pending |
+
+Checked by: author
+<!-- author, subagent, or: author (no subagents available). Over 100 changed lines of code needs a subagent. -->
 
 ## Log
 <!-- Capture key decisions as work happens. -->

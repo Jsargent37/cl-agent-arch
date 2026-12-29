@@ -6,7 +6,7 @@ description: Bug- and improvement-focused review of a change set that produces a
 # pr-review
 
 ## 1. Resolve the change set
-- If a git repo exists: diff the branch against its base (e.g. `git diff main...HEAD`; confirm the base with the user if unsure).
+- If a git repo exists: run `.claude/skills/code-review/scripts/review-diff.sh` for the current task, or diff the named range.
 - Else: use the active episode's `## Files touched`.
 - Else: ask the user which files/range to review.
 Local only — do not use `gh` or post anywhere.
