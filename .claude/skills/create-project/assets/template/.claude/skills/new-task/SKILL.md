@@ -69,7 +69,9 @@ Run `.claude/skills/new-task/scripts/branch-if-git.sh {date}-{slug}` (the same `
 step 5, so the branch name and episode filename always match). It reports one of: `not-a-git-repo`
 (this project isn't git-tracked — proceed with no branch, exactly as today), `already-on-task-branch`
 (a task branch is already checked out — don't nest a second one), or `created-branch` (the new
-branch is now checked out). Never run `git init` yourself to force this step to apply — an ungated
+branch is now checked out). Untracked files that were already there stay out of the task's commits.
+If it also lists `edited-before-task` or `untracked-before-task` files, they would be merged with the
+task: ask the user what to do with any that don't belong to it. Never run `git init` yourself to force this step to apply — an ungated
 project simply skips it. If (and only if) it reports `created-branch`, set the episode's `branch:`
 frontmatter field to `{date}-{slug}` — this is what lets `closeout` later verify it's merging the
 right branch. Exception: if it reports `already-on-task-branch` in a git worktree made for this task

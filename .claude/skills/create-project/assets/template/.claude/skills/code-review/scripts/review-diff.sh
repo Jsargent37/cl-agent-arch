@@ -15,6 +15,7 @@ if git rev-parse -q --verify HEAD >/dev/null; then
 else
   base="$(git hash-object -t tree /dev/null)"
 fi
+report_left_out
 options=()
 while [[ $# -gt 0 && "$1" != "--" ]]; do
   options+=("$1")

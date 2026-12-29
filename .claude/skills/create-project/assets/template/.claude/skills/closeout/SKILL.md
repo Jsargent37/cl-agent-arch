@@ -71,8 +71,9 @@ is `null`; add `--no-delete` if the user wants the task branch kept after mergin
 deleted). It reports one of: `not-a-git-repo` or `already-on-default-branch` (both normal no-ops —
 nothing else to do), `no-recorded-branch-skip-merge` (the episode has no `branch:` value — nothing
 to merge), `still-exploring-skip-merge` or `proof-incomplete-skip-merge` (go back to step 1),
-`unreviewed-changes-skip-merge` (code changed after the last passing review — run `code-review`,
-then rerun the Proof checks it affects), `current-branch-mismatch-skip-merge` (the checked-out
+`unreviewed-changes-skip-merge` (the files it lists changed after the last passing review, or are
+documents closeout doesn't create — never delete or commit one you didn't make, ask the user about
+it; run `code-review` on the rest, then rerun the Proof checks it affects), `current-branch-mismatch-skip-merge` (the checked-out
 branch isn't the one the episode recorded — refuses rather than merging/deleting the wrong branch),
 `detached-head-skip-merge` (HEAD is detached — refuses rather than attempting a nonsensical merge),
 `default-worktree-busy-skip-merge` (you are in a worktree and the checkout holding the default
@@ -84,7 +85,8 @@ still has unresolved `TODO:` markers — treat any of these as a sign steps 3/7 
 back to them. In a git worktree the merge happens in the checkout that has the default branch, and
 the worktree is left detached at the result; remove it only if you created it. If the script exits
 with an error because of conflicts, nothing was merged: merge the default branch into the task
-branch, resolve, re-test, and run it again. The merge is local; never push as part of it. Never run
+branch, resolve, run `code-review`, re-test, and run it again. Untracked files that were there before
+the task are left where they are, uncommitted. The merge is local; never push as part of it. Never run
 `git init` yourself to force this step to apply.
 
 ## 9. Report

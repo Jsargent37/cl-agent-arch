@@ -6,6 +6,7 @@ export LIFECYCLE_CODE_DIR=.  # the fixtures are plain repos, even in projects wh
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 merge="$script_dir/merge-if-git.sh"
 review="$script_dir/../../code-review/scripts/code-review-commit.sh"
+branch_script="$script_dir/../../new-task/scripts/branch-if-git.sh"
 failures=0
 tmp="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "$tmp"' EXIT
@@ -139,6 +140,143 @@ fixture episode-missing
 rm "$wt/docs/episodes/2026-01-01-other-name.md"
 run "$wt" task
 expect "refuses when there is no episode" refused "proof-incomplete-skip-merge"
+
+fixture moved-code
+printf 'a() {\n  x\n  y\n  z\n  DELETE\n  x\n  y\n  z\n}\nb() {\n  x\n  y\n  z\n  x\n  y\n  z\n}\n' >"$wt/new.txt"
+record_review "$wt"
+printf 'a() {\n  x\n  y\n  z\n  x\n  y\n  z\n}\nb() {\n  x\n  y\n  z\n  DELETE\n  x\n  y\n  z\n}\n' >"$wt/new.txt"
+run "$wt" task
+expect "refuses reviewed code moved somewhere else: $out" refused "unreviewed-changes-skip-merge"
+
+fixture two-episodes
+write_episode "$wt/docs/episodes/2026-01-02-second.md" task pending
+run "$wt" task
+expect "refuses when two episodes claim the branch: $out" refused "proof-incomplete-skip-merge"
+
+fixture same-basename
+write_episode "$wt/docs/episodes/2026-01-01-other-name.md" "x/task"
+write_episode "$wt/docs/episodes/task.md" "y/task"
+run "$wt" task
+expect "refuses another branch's episode: $out" refused "proof-incomplete-skip-merge"
+
+fixture branch-comment
+sed -i.bak 's/^branch: task/branch: task  # set by new-task/' "$wt/docs/episodes/2026-01-01-other-name.md" && rm "$wt"/docs/episodes/*.bak
+run "$wt" task
+expect "reads a branch field with a trailing comment: $out" has "merged-and-deleted"
+
+for note in my-notes.md docs/private.md; do
+  fixture "stray-${note//[^a-z]/-}"
+  echo secret >"$wt/$note"
+  run "$wt" task
+  expect "refuses the unexpected new file $note: $out" refused "unreviewed-changes-skip-merge"
+done
+
+fixture new-memory-doc
+mkdir -p "$wt/docs/memory/promotion-drafts" && echo draft >"$wt/docs/memory/promotion-drafts/x.md"
+run "$wt" task
+expect "closeout may add a promotion draft: $out" has "merged-and-deleted"
+
+fixture hook-edits
+printf '#!/bin/sh\necho hooked >>new.txt; git add new.txt\n' >"$main/.git/hooks/pre-commit" && chmod +x "$main/.git/hooks/pre-commit"
+echo log >>"$wt/docs/episodes/2026-01-01-other-name.md"
+run "$wt" task
+expect "refuses code a commit hook changed: $out" refused "unreviewed-changes-skip-merge"
+
+fixture pushed
+git init -q --bare "$tmp/remote.git"
+git -C "$wt" push -q "$tmp/remote.git" task
+git -C "$main" remote add up "$tmp/remote.git" && git -C "$main" fetch -q up && git -C "$wt" branch -q -u up/task
+echo log >>"$wt/docs/episodes/2026-01-01-other-name.md"
+run "$wt" task
+expect "deletes a merged branch that is ahead of its upstream: $out" eval 'has "merged-and-deleted" && gone task'
+
+fixture plain-conflict
+git -C "$main" worktree remove --force "$wt" && git -C "$main" checkout -q task
+(cd "$main" && echo theirs >f.txt && git commit -qam theirs) && record_review "$main"
+(cd "$main" && git checkout -q main && echo ours >f.txt && git commit -qam ours && git checkout -q task)
+run "$main" task
+expect "a conflict in an ordinary checkout exits non-zero" [ "$code" -ne 0 ]
+expect "and leaves it clean, on the task branch" eval 'clean && [ "$(git -C "$main" branch --show-current)" = task ]'
+
+fixture user-files
+git -C "$main" worktree remove --force "$wt" && git -C "$main" branch -q -D task && git -C "$main" update-ref -d refs/reviewed/task
+mkdir -p "$main/docs/handoff" && echo private >"$main/docs/handoff/note.md" && echo mine >"$main/scratch é.py"
+(cd "$main" && bash "$script_dir/../../new-task/scripts/branch-if-git.sh" task >/dev/null 2>&1)
+echo new >"$main/new.txt" && write_episode "$main/docs/episodes/t.md" task
+git -C "$main" worktree add -q "$main/nested" -b nested
+record_review "$main"
+echo log >>"$main/docs/episodes/t.md"
+run "$main" task
+expect "merges around files that were there before the task: $out" eval 'has "merged-and-deleted" && on_main new.txt'
+for path in docs/handoff/note.md "scratch é.py" nested; do
+  expect "never commits $path" eval '! on_main "$path" && [ -e "$main/$path" ]'
+done
+
+fixture new-task-order
+git -C "$main" worktree remove --force "$wt" && git -C "$main" branch -q -D task && git -C "$main" update-ref -d refs/reviewed/task
+echo private >"$main/say \"hi\".txt" && echo private >"$main/back\\slash.txt"
+mkdir -p "$main/docs/plans" && echo plan >"$main/docs/plans/the plan.md" && write_episode "$main/docs/episodes/task.md" task
+echo "[plan](../plans/the plan.md)" >>"$main/docs/episodes/task.md"
+echo wip >"$main/docs/episodes/wip.md" && echo wip >"$main/docs/plans/wip.md"
+(cd "$main" && bash "$branch_script" task >/dev/null 2>&1) && echo new >"$main/new.txt"
+expect "the review names what it leaves out" eval '[[ "$(cd "$main" && bash "$script_dir/../../code-review/scripts/review-diff.sh" 2>&1 >/dev/null)" == *slash.txt* ]]'
+record_review "$main"
+run "$main" task
+expect "merges the episode and plan written before branching: $out" eval 'has "merged-and-deleted" && on_main docs/episodes/task.md && on_main "docs/plans/the plan.md"'
+expect "never commits the user's oddly named files" eval '! on_main "say \"hi\".txt" && ! on_main "back\\slash.txt"'
+expect "never commits another task's episode or plan" eval '! on_main docs/episodes/wip.md && ! on_main docs/plans/wip.md && has docs/episodes/wip.md'
+expect "the merge names what it leaves out: $out" has "slash.txt"
+
+fixture resumed
+git -C "$main" worktree remove --force "$wt" && git -C "$main" checkout -q task
+echo helper >"$main/helper.py" && out="$(cd "$main" && bash "$branch_script" ignored 2>&1)"
+expect "resuming names the untracked files it finds: $out" eval 'has "untracked-before-task" && has "helper.py"'
+record_review "$main"
+run "$main" task
+expect "resuming a task keeps its untracked work: $out" on_main helper.py
+
+fixture recreated
+git -C "$main" worktree remove --force "$wt"
+(cd "$main" && bash "$branch_script" again && git checkout -q main && git branch -D again && echo mine >b.txt) >/dev/null 2>&1
+(cd "$main" && bash "$branch_script" again && git checkout -q main && git branch -D again && bash "$branch_script" again/x && echo n >n.txt && bash "$review" "feat: n") >/dev/null 2>&1
+expect "a recreated branch gets a fresh list" eval 'git -C "$main" cat-file -e again/x:n.txt && ! git -C "$main" cat-file -e again/x:b.txt 2>/dev/null'
+
+fixture dirty-start
+git -C "$main" worktree remove --force "$wt" && echo edit >>"$main/f.txt"
+out="$(cd "$main" && bash "$branch_script" other 2>&1)"
+expect "says which files already had edits: $out" eval 'has "edited-before-task" && has "f.txt"'
+
+fixture old-episode
+(cd "$main" && write_episode docs/episodes/old.md task && git add -A && git commit -qm old)
+(cd "$wt" && git merge -q main -m m && sed 's/^branch: task/branch: null/; s/| pass |/| pending |/' docs/episodes/2026-01-01-other-name.md >x && mv x docs/episodes/2026-01-01-other-name.md)
+record_review "$wt"
+run "$wt" task
+expect "refuses an episode from an earlier task: $out" refused "proof-incomplete-skip-merge"
+
+fixture subfolder
+mkdir "$wt/sub"
+run "$wt/sub" task
+expect "running from a subfolder is an error: $out" eval '[ "$code" -ne 0 ] && ! on_main new.txt'
+
+fixture deleted-doc
+(cd "$main" && echo rules >docs/RULES.md && git add -A && git commit -qm rules) && git -C "$wt" merge -q main -m m
+record_review "$wt" && rm "$wt/docs/RULES.md"
+run "$wt" task
+expect "refuses a document deleted after the review: $out" refused "unreviewed-changes-skip-merge"
+
+fixture unreviewed-doc
+(cd "$wt" && git rm -q new.txt && echo secret >docs/private.md)
+git -C "$main" update-ref -d refs/reviewed/task
+run "$wt" task
+expect "refuses a stray document when nothing was reviewed: $out" refused "unreviewed-changes-skip-merge"
+
+fixture many-files
+git -C "$main" worktree remove --force "$wt" && mkdir "$main/lots"
+(cd "$main/lots" && seq 3000 | xargs touch)
+SECONDS=0
+(cd "$main" && bash "$branch_script" lots && echo n >n.txt && bash "$review" "feat: n") >/dev/null 2>&1
+expect "3000 untracked files stay quick (${SECONDS}s)" [ "$SECONDS" -lt 10 ]
+expect "and stay uncommitted" [ -z "$(git -C "$main" ls-tree lots -- lots)" ]
 
 fixture docs-only
 (cd "$wt" && git rm -q new.txt && git commit -qm "drop code")
