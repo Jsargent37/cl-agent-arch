@@ -58,17 +58,17 @@ episodes_for_branch() {
     in_header && sub(/^branch:[ \t]*/, "") {
       sub(/[ \t]+#.*$/, ""); gsub(/["\047 \t\r]/, "")
       if ($0 == branch) print FILENAME
-    }' docs/episodes/*.md 2>/dev/null || true
+    }' "$episodes_dir"/*.md 2>/dev/null || true
 }
 
 episode_file="$(episodes_for_branch "$current_branch")"
 if [[ -z "$episode_file" ]]; then
-  echo "proof-incomplete-skip-merge: no episode in docs/episodes/ has 'branch: $current_branch'"
+  echo "proof-incomplete-skip-merge: no episode in $episodes_dir has 'branch: $current_branch'"
   exit 0
 elif [[ "$episode_file" == *$'\n'* ]]; then
   printf "proof-incomplete-skip-merge: several episodes have 'branch: %s'; keep it only on this task's:\n%s\n" "$current_branch" "$episode_file"
   exit 0
-elif git diff --quiet "$(task_base HEAD)" "$(working_tree_id)" -- "$episode_file"; then
+elif [[ "$PWD" == "$project_root" ]] && git diff --quiet "$(task_base HEAD)" "$(working_tree_id)" -- "$episode_file"; then
   echo "proof-incomplete-skip-merge: $episode_file is not among this task's changes. If it is from an earlier task, set 'branch: $current_branch' on this task's episode instead; if it is this task's, git add it"
   exit 0
 else
@@ -82,7 +82,7 @@ else
   fi
 fi
 
-if ! readiness="$(bash "$script_dir/check-episode.sh" "$episode_file")"; then
+if ! readiness="$(cd "$project_root" && bash "$script_dir/check-episode.sh" "$episode_file")"; then
   case "$readiness" in
     still-exploring*) echo "still-exploring-skip-merge: ${readiness#*: }" ;;
     *) printf 'proof-incomplete-skip-merge:\n%s\n' "$readiness" ;;
