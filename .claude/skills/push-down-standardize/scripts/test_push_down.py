@@ -107,6 +107,8 @@ def test_git_project_gets_a_branch_and_main_is_untouched(world):
     assert not (app / "gone.md").exists()
     assert (app / ".agents/skills/extra").is_symlink()
     assert git(app, "status", "--porcelain") == "?? untracked.txt"
+    branch = git(app, "branch", "--show-current").replace("/", "%2F")
+    assert (app / ".git/task-start" / branch).read_text() == "untracked.txt\n"
     assert "up to date" in run(world, "app").stdout
 
 

@@ -44,19 +44,6 @@ assert_eq "main" "$out" "resolve_default_branch should default to 'main' with no
 out="$(cd "$tmp/linked" && source "$script_dir/git-common.sh" && require_git_repo_or_exit "testing"; echo "REACHED")"
 assert_eq "REACHED" "$out" "require_git_repo_or_exit should not exit inside a git worktree"
 
-# has_uncommitted_changes: clean tree -> false (non-zero exit).
-if (cd "$repo" && source "$script_dir/git-common.sh" && has_uncommitted_changes); then
-  echo "FAIL: has_uncommitted_changes should be false on a clean tree" >&2
-  failures=$((failures + 1))
-fi
-
-# has_uncommitted_changes: untracked file -> true (zero exit).
-(cd "$repo" && echo y > untracked.txt)
-if ! (cd "$repo" && source "$script_dir/git-common.sh" && has_uncommitted_changes); then
-  echo "FAIL: has_uncommitted_changes should be true with an untracked file" >&2
-  failures=$((failures + 1))
-fi
-
 if [[ "$failures" -gt 0 ]]; then
   echo "$failures assertion(s) failed" >&2
   exit 1

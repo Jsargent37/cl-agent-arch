@@ -157,7 +157,7 @@ def episode(branch: str, today: str, commit: str, plan: Plan) -> str:
         "## Proof": (
             "| Done when | Check | Before | After | Result |\n|---|---|---|---|---|\n"
             "| The updated tooling works in this project | The checks in `push-down-standardize` step 4 |  |  | pending |\n"
-            "\nChecked by: the toolkit's own test scripts\n"
+            "\nChecked by: toolkit tests\n"
         ),
         "## Files touched": touched,
     }
@@ -166,6 +166,14 @@ def episode(branch: str, today: str, commit: str, plan: Plan) -> str:
         f"---\ntags: [episode]\ndate: {today}\nsession: template-sync\nstatus: active\n"
         f"branch: {branch}\nrelated: []\nsignals: []\n---\n\n# {today} — template-sync\n\n{body}"
     )
+
+
+def record_task_start(project: Path, branch: str) -> None:
+    """List the untracked files where the project's merge script looks, so it leaves them alone."""
+    listing = git(project, "-c", "core.quotePath=false", "ls-files", "--others", "--exclude-standard")
+    path = project / git(project, "rev-parse", "--git-common-dir").decode().strip() / "task-start" / branch.replace("/", "%2F")
+    path.parent.mkdir(exist_ok=True)
+    path.write_bytes(listing)
 
 
 def commit_on_branch(project: Path, record: dict, commit: str, plan: Plan) -> str:
@@ -182,6 +190,7 @@ def commit_on_branch(project: Path, record: dict, commit: str, plan: Plan) -> st
         slug, n = f"{today}-template-sync-{n}", n + 1
     branch = record.get("branch_prefix", "") + slug
     git(project, "checkout", "-q", "-b", branch)
+    record_task_start(project, branch)
     write_plan(project, plan)
     (project / f"docs/episodes/{slug}.md").write_text(episode(branch, today, commit, plan))
     save_record(project, record, commit, plan)

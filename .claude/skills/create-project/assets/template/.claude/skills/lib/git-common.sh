@@ -2,10 +2,21 @@
 # Shared git helpers sourced by new-task/closeout/code-review's scripts.
 # Not meant to be executed directly.
 
+# refuse_subfolder
+# Exits 1 in a subfolder of a git project. A project with its own docs/episodes
+# may sit untracked inside another repo, so that one is left alone.
+refuse_subfolder() {
+  if [[ ! -e ".git" && ! -d "docs/episodes" ]] && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    echo "error: run this from the project root, $(git rev-parse --show-toplevel)" >&2
+    exit 1
+  fi
+}
+
 # require_git_repo_or_exit <action-description>
 # Exits 0 with a "not-a-git-repo: skipping <action>" message if the current
 # directory isn't a git repo root. Uses -e, not -d: in a worktree .git is a file.
 require_git_repo_or_exit() {
+  refuse_subfolder
   if [[ ! -e ".git" ]]; then
     echo "not-a-git-repo: skipping $1"
     exit 0
@@ -39,14 +50,61 @@ worktree_holding() {
 
 # in_linked_worktree
 # Returns success (0) in a worktree made by `git worktree add`, not the main checkout.
+# Run from the worktree's root, where git prints both paths the same way.
 in_linked_worktree() {
-  [[ "$(git rev-parse --absolute-git-dir)" != "$(cd "$(git rev-parse --git-common-dir)" && pwd -P)" ]]
+  [[ "$(git rev-parse --git-dir)" != "$(git rev-parse --git-common-dir)" ]]
 }
 
-# has_uncommitted_changes
-# Returns success (0) if there are any staged, unstaged, or untracked changes.
-has_uncommitted_changes() {
-  ! git diff --quiet || ! git diff --cached --quiet || [[ -n "$(git ls-files --others --exclude-standard)" ]]
+# task_start_file <branch>
+# Echoes where the untracked files that predate <branch>'s task are listed.
+task_start_file() {
+  echo "$(git rev-parse --git-common-dir)/task-start/${1//\//%2F}"
+}
+
+untracked_files() {
+  git -c core.quotePath=false ls-files --others --exclude-standard
+}
+
+# record_task_start <branch>
+# Lists the files that are untracked now, so the task's commits leave them alone.
+# new-task writes the episode and its plan before it branches, so <branch>'s
+# episode and the plans it names are not listed.
+record_task_start() {
+  local list episode="docs/episodes/${1##*/}.md"
+  list="$(task_start_file "$1")"
+  mkdir -p "$(dirname "$list")"
+  [[ -f "$episode" ]] || episode=/dev/null
+  untracked_files | awk '
+    FILENAME == ARGV[1] { text = text $0 "\n"; next }
+    $0 == ARGV[1] { next }
+    /^docs\/(.*\/)?plans\// { name = $0; sub(/.*\//, "", name); if (index(text, name)) next }
+    { print }' "$episode" - >"$list"
+}
+
+# select_untracked <task|outside>
+# Echoes the untracked files that are the task's, or those that are not: files
+# that were there before it began, and other checkouts nested in this one.
+select_untracked() {
+  local list
+  list="$(task_start_file "$(git symbolic-ref -q --short HEAD || true)")"
+  [[ -f "$list" ]] || list=/dev/null
+  untracked_files | awk -v want="$1" '
+    FILENAME == ARGV[1] { before[$0]; next }
+    { kind = ($0 in before || /\/"?$/) ? "outside" : "task" }
+    kind == want' "$list" -
+}
+
+report_left_out() {
+  local files
+  files="$(select_untracked outside)"
+  [[ -z "$files" ]] || printf 'left-out: there before this task, so not part of it (git add one to include it):\n%s\n' "$files" >&2
+}
+
+stage_task_changes() {
+  local files
+  git add -u
+  files="$(select_untracked task)"
+  [[ -z "$files" ]] || printf '%s\n' "$files" | GIT_LITERAL_PATHSPECS=1 git add --pathspec-from-file=-
 }
 
 # task_base <commit>
@@ -64,30 +122,53 @@ task_base() {
 }
 
 # working_tree_id
-# Echoes a tree holding everything on disk, untracked files included. Uses a
-# scratch index so the caller's staged changes are not disturbed.
+# Echoes a tree of the task's files as they are on disk. Uses a scratch index so
+# the caller's staged changes are not disturbed.
 working_tree_id() {
   local scratch
   scratch="$(mktemp -d)"
   cp "$(git rev-parse --git-path index)" "$scratch/index" 2>/dev/null || true
-  GIT_INDEX_FILE="$scratch/index" git add -A
+  GIT_INDEX_FILE="$scratch/index" stage_task_changes
   GIT_INDEX_FILE="$scratch/index" git write-tree
   rm -rf "$scratch"
 }
 
 # code_diff <from> <to> [<git diff option>...]
-# Diffs two trees, leaving out the project's own Markdown (docs/ and the repo
-# root), which closeout edits after the review.
+# Diffs two trees, leaving out the documents closeout edits after the review.
 code_diff() {
   local from="$1" to="$2"
   shift 2
-  git diff --no-color --no-ext-diff --no-textconv --no-renames "$@" "$from" "$to" -- \
-    . ':(exclude,glob)docs/**/*.md' ':(exclude,glob)*.md'
+  git -c core.quotePath=false diff --no-color --no-ext-diff --no-textconv --no-renames "$@" "$from" "$to" -- \
+    . ':(exclude,glob)docs/**/*.md' ':(exclude)README.md'
 }
 
-# code_fingerprint <from> <to>
-# Hashes a code_diff without blob ids and line numbers, so merging the default
-# branch in does not change it unless it touched the same code.
-code_fingerprint() {
-  code_diff "$1" "$2" --binary | LC_ALL=C sed -e '/^index /d' -e '/^@@ /d' | git hash-object --stdin
+# reviewed_tree <reviewed-commit>
+# Echoes the tree the task should have now if nothing changed since the review:
+# the reviewed one, plus whatever was merged in from the default branch since.
+# Fails when that merge needed decisions no review has seen.
+reviewed_tree() {
+  local base merged
+  base="$(task_base HEAD)"
+  if [[ "$(task_base "$1")" == "$base" ]]; then
+    git rev-parse "$1^{tree}"
+  else
+    merged="$(git merge-tree --write-tree "$1" "$base" 2>/dev/null)" && echo "$merged"
+  fi
+}
+
+# unreviewed_files <reviewed-commit> <tree>
+# Echoes the files in <tree> the review didn't see. Closeout may edit any
+# document in docs/, but only create the ones its own steps write, and delete none.
+unreviewed_files() {
+  local expected
+  if ! expected="$(reviewed_tree "$1")"; then
+    echo "(the default branch was merged in since the review, and git can't redo that merge by itself)"
+    return
+  fi
+  code_diff "$expected" "$2" --name-only
+  git -c core.quotePath=false diff --no-renames --diff-filter=A --name-only "$expected" "$2" -- \
+    ':(glob)docs/**/*.md' ':(exclude)docs/episodes' ':(exclude)docs/memory' \
+    ':(exclude)docs/INDEX.md' ':(exclude)docs/BACKLOG.md'
+  git -c core.quotePath=false diff --no-renames --diff-filter=D --name-only "$expected" "$2" -- \
+    ':(glob)docs/**/*.md' README.md
 }

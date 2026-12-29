@@ -36,6 +36,29 @@ for result in pending fail "" "n/a" "passed?" "inconclusive: no staging access";
 done
 check refused "a pass with no Before" "| yes | pass"
 check refused "a pass with no After" "no | | pass"
+check ready "pipes escaped or in code" 'no | `x | y` or a \| b | pass'
+check refused "an empty Before beside an escaped pipe" '| a \| b | pass'
+check refused "a row with missing cells" "pass"
+for row in "  | works | run | no | yes | fail |" "works | run | no | yes | fail |"; do
+  check refused "the extra row '$row'" "no | yes | pass |
+$row
+| fine | run | no | yes | pass"
+done
+check refused "a failing row that contains a comment" "no | yes | pass |
+| other | run <!-- slow --> | no | no | fail"
+check refused "failing rows after a comment marker in code" 'no | yes | pass |
+| other | `<!--` | no | no | fail'
+check refused "rows behind a comment that never closes" "no | yes | pass |
+<!-- note
+| other | run | no | no | fail"
+check ready "commented-out rows and prose with pipes in code" 'no | yes | pass |
+<!-- | example | run | no | no | fail | -->
+Ran `a | b` twice.
+| more | run | no | yes | pass'
+for mode in '"explore"' "'explore'" Explore unsure; do
+  check refused "mode $mode" "no | yes | pass" "Checked by: author" "$mode"
+done
+check ready "a quoted build mode" "no | yes | pass" "Checked by: author" '"build"  # agreed'
 check refused "a direction still open" "no | yes | pass" "Checked by: author" explore
 
 for file in tests/big.py src/test_big.py src/big.test.ts data/big.csv uv.lock docs/big.md; do
@@ -43,12 +66,21 @@ for file in tests/big.py src/test_big.py src/big.test.ts data/big.csv uv.lock do
   check ready "$file does not count toward size" "no | yes | pass"
 done
 seq 120 >src/big.py
-for value in "Checked by: author" "Checked by:" "" "Checked by: author (small task)"; do
+for value in "Checked by: author" "Checked by:" "" "Checked by: author (small task)" \
+  "Checked by: me" "Checked by: **author**" "Checked by: the author" "Checked by: main agent"; do
   check refused "a large change with '$value'" "no | yes | pass" "$value"
 done
 for value in "Checked by: subagent" "Checked by: author (no subagents available)"; do
   check ready "a large change with '$value'" "no | yes | pass" "$value"
 done
+
+rm src/big.py && git add -A && git commit -qm base && git branch -f main
+git mv app.py renamed.py
+check ready "a rename is not a large change" "no | yes | pass"
+mkdir -p test-utils "tests/é" && seq 120 >"tests/é/é.py"
+check ready "a test path with an accent does not count" "no | yes | pass"
+seq 120 >test-utils/prod.py
+check refused "a folder that only starts with test counts" "no | yes | pass"
 
 if [[ "$failures" -gt 0 ]]; then
   echo "$failures assertion(s) failed" >&2

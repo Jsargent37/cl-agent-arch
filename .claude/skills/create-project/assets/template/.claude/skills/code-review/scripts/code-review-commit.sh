@@ -29,13 +29,18 @@ record_review() {
   fi
 }
 
-if ! has_uncommitted_changes; then
-  echo "Nothing to commit — working tree is clean."
-  record_review
-  exit 0
+reviewed="$(working_tree_id)"
+stage_task_changes
+if git diff --cached --quiet; then
+  echo "Nothing to commit — everything in this task is already committed."
+else
+  git commit -m "$commit_message"
+  echo "Committed: $commit_message"
 fi
+report_left_out
 
-git add -A
-git commit -m "$commit_message"
-echo "Committed: $commit_message"
+if [[ "$(git rev-parse 'HEAD^{tree}')" != "$reviewed" ]]; then
+  echo "error: a commit hook changed the files, so no review is recorded; review them and run this again" >&2
+  exit 1
+fi
 record_review

@@ -71,5 +71,6 @@ On an Overall PASS (after step 4's fixes, if any, are applied): run
 `.claude/skills/code-review/scripts/code-review-commit.sh "<descriptive message>"`. It reports
 `not-a-git-repo` for a
 non-git project (nothing to do), or commits and records the branch as reviewed at that commit. Run it
-even when everything is already committed: `closeout` won't merge code without that record. Skip this step entirely on a
+even when everything is already committed: `closeout` won't merge code without that record. If a file listed as
+`left-out` is needed by the task, `git add` it, then review and run this again. Skip this step entirely on a
 FAIL — nothing gets committed until `code-review` actually passes.
